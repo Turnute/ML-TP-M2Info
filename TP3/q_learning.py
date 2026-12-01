@@ -116,13 +116,73 @@ alpha = 0.81    # Pas d'apprentissage
 gamma = 0.96    # Facteur d'actualisation
 epsilon_fct = 100
 
-plateau = game.creer_plateau(0, -1, 1)
+plateau = game.creer_plateau(-0.1, -1, 1)
+
+np.random.seed(42)
 
 # mat_q, historique = apprentissage(N, max_coups, epsilon_fct, alpha, gamma, plateau)
 # courbe_apprentissage(historique)
 # print(mat_q)
 
 # jouer(mat_q, plateau)
+
+def comparer_recompenses(nb_essais=1000):
+    fenetre = 50
+    plt.figure()
+
+    for r_case in (0, -0.1):
+        plateau_test = game.creer_plateau(r_case, -1, 1)
+        somme_taux = np.zeros(N - fenetre + 1)
+        seuils = []
+
+        for graine in range(nb_essais):
+            # Mêmes graines pour les deux réglages.
+            np.random.seed(graine)
+
+            _, historique = apprentissage(
+                N, max_coups, epsilon_fct,
+                alpha, gamma, plateau_test
+            )
+
+            victoires = [int(gagne) for gagne, _ in historique]
+
+            # Taux de victoire sur 50 parties.
+            taux = np.convolve(
+                victoires,
+                np.ones(fenetre, dtype=int),
+                mode="valid"
+            ) * 100 / fenetre
+
+            somme_taux += taux
+
+            depassements = np.flatnonzero(taux > 50)
+            if depassements.size:
+                seuils.append(int(depassements[0] + fenetre))
+
+        moyenne = np.mean(seuils) if seuils else float("nan")
+        print(
+            f"R_case={r_case} : seuil moyen à {moyenne:.1f} parties "
+            f"({len(seuils)}/{nb_essais} essais dépassent 50 %)"
+        )
+
+        plt.plot(
+            range(fenetre, N + 1),
+            somme_taux / nb_essais,
+            label=f"R_case = {r_case}"
+        )
+
+    plt.axhline(50, color="grey", linestyle="--")
+    plt.xlabel("Nombre de parties")
+    plt.ylabel("Taux de victoire moyen (%)")
+    plt.title(
+        f"Récompenses — moyenne de {nb_essais} apprentissages\n"
+        f"α={alpha}, γ={gamma}, exploration={epsilon_fct}/({epsilon_fct}+i)"
+    )
+    plt.ylim(0, 100)
+    plt.grid(True)
+    plt.legend()
+    plt.tight_layout()
+    plt.show()
 
 def compare_gamma(gamma1, gamma2):
     plt.figure()
@@ -157,5 +217,5 @@ def compare_gamma(gamma1, gamma2):
     plt.legend()
     plt.show()
 
-
-compare_gamma(0.9, 0.5)
+comparer_recompenses()
+# compare_gamma(0.9, 0.5)

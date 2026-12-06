@@ -36,9 +36,16 @@ def onestep(state, epsilon, gamma, plateau, model, optimizer, loss_fn) :
 
     cible = r + gamma * (1 - fin) * np.max(q_next)
 
-    # TODO : Recalculer la prédiction du réseau pour l'état courant, sélectionner la sortie de l'action, calculer l'erreur, calculer les gradients et opti
+    # Pas de la descente de gradient
+    with tf.GradientTape() as tape:
+        sortie_q = model(np.array([vec_etat]))    # Recalcule les valeurs de q (avant déplacement)
+        q = sortie_q[0, a]                      # Sélectionne uniquement l'action jouée
+        loss = loss_fn([cible], [q])            # Mesure d'écart avec la cible (cible - q)^2
 
-    return model, new_state, r, fin
+    grads = tape.gradient(loss, model.trainable_variables)  # Gradients
+    optimizer.apply_gradients(zip(grads, model.trainable_variables)) # Correction
+
+    return model, new_state, r, fin, float(loss.numpy()) # On rajoute la mesure de perte au résultat
 
 # Boucle d'apprentissage
 def apprentissage(nb_parties, max_coups, epsilon_fct, gamma, plateau):
@@ -53,6 +60,7 @@ def apprentissage(nb_parties, max_coups, epsilon_fct, gamma, plateau):
     loss_fn = keras.losses.MeanSquaredError()
 
     historique = []
+    pertes = []
 
     # On répète l'apprentissage sur plusieurs parties
     for i in range(nb_parties):
@@ -65,7 +73,7 @@ def apprentissage(nb_parties, max_coups, epsilon_fct, gamma, plateau):
         # On joue jusqu'à la fin ou jusqu'au nombre maximum de coups
         while not fin and coups < max_coups:
 
-            model, state, r, fin = onestep(
+            model, state, r, fin, loss = onestep(
                 state, epsilon, gamma, plateau, model, optimizer, loss_fn
             )
 
@@ -76,13 +84,89 @@ def apprentissage(nb_parties, max_coups, epsilon_fct, gamma, plateau):
 
         # On enregistre le résultat de cette partie
         historique.append((gagne, coups))
+        pertes.append(loss)
 
-    return model, historique
+    return model, historique, pertes
 
-v = vecteur_etat((1, 1))
+def jouer(model, plateau, max_coups=10):
 
-entree = np.array([v])
-sortie_q = model(entree)
+    state = (0, 0)
+    coups = 0
+    fin = False
 
-print(choose_action(v, 0, model))  # choisir selon les valeurs du réseau
-print(choose_action(v, 1, model))  # choisir au hasard
+    print("Départ :", state)
+
+    while not fin and coups < max_coups:
+        a = choose_action(vecteur_etat(state), 0, model)
+        state, r, fin = game.application_action(a, state, plateau)
+        coups += 1
+
+        print(f"Coup {coups} : {game.Action(a).name} → {state} (récompense : {r})")
+
+    # Résultat de la partie
+    if fin:
+        if plateau[state[0], state[1], 0] == game.TypeCase.TRESOR:
+            print("Victoire ! Trésor atteint.")
+        else:
+            print("Défaite ! Dragon rencontré.")
+    else:
+        print("Fin : nombre maximum de coups atteint.")
+
+# Fonction d'affichage (identique à q_learning)
+def courbe_apprentissage(historique):
+    # Récupération des victoires (True = 1, False = 0)
+    victoires = [int(gagne) for gagne, coups in historique]
+
+    # Calcul du taux de victoire sur les 50 dernières parties
+    taux = [
+        np.mean(victoires[i-50:i]) * 100
+        for i in range(50, len(victoires) + 1)
+    ]
+
+    # Tracé de la courbe
+    plt.plot(range(50, len(victoires) + 1), taux)
+
+    plt.xlabel("Nombre de parties")
+    plt.ylabel("Taux de victoire (%)")
+    plt.title("Courbe d'apprentissage du Q-learning")
+    plt.ylim(0, 100)
+    plt.grid(True)
+
+    # Première partie où le taux de victoire dépasse 50 %
+    if any(t > 50 for t in taux):
+        seuil = next(i for i, t in enumerate(taux, start=50) if t > 50)
+        plt.axvline(seuil, color="red", linestyle="--", label=f"50 % dépassés : partie {seuil}")
+    
+    plt.legend()
+    plt.show()
+
+# Paramètres
+N = 1000        # Nombre de parties
+max_coups = 10  # Nombre maximum de coups par partie
+gamma = 0.96    # Facteur d'actualisation
+epsilon_fct = 200
+
+keras.utils.set_random_seed(43)
+
+plateau = game.creer_plateau(0, -1, 1)
+
+model, historique, pertes = apprentissage(N, max_coups, epsilon_fct, gamma, plateau)
+
+# RANDOM UTILITAIRE
+# Afficher le nombre de victoires :
+nb_victoires = sum(int(gagne) for gagne, _ in historique)
+print("Victoires pendant l'apprentissage :", nb_victoires, "/", N)
+
+# Afficher les valeurs Q en positions (0,0), (1,1) et (2,1)
+for position in [(0, 0), (1, 1), (2, 1)]:
+    q = model(np.array([vecteur_etat(position)]))[0].numpy()
+    print(position, "UP RIGHT DOWN LEFT :", np.round(q, 4))
+
+# Afficher les pertes
+print("Perte moyenne, 500 premiers coups :", np.mean(pertes[:500]))
+print("Perte moyenne, 500 derniers coups :", np.mean(pertes[-500:]))
+
+
+jouer(model, plateau)
+
+courbe_apprentissage(historique)

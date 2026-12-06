@@ -106,6 +106,7 @@ def courbe_apprentissage(historique):
     if any(t > 50 for t in taux):
         seuil = next(i for i, t in enumerate(taux, start=50) if t > 50)
         plt.axvline(seuil, color="red", linestyle="--", label=f"50 % dépassés : partie {seuil}")
+    
     plt.legend()
     plt.show()
     

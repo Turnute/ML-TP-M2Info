@@ -1,9 +1,12 @@
+import time
 import numpy as np
 import tensorflow as tf
 from tensorflow import keras
 import matplotlib.pyplot as plt
 import game
 
+# ==========================================
+# ===== METHODES ===========================
 def state_to_mq(state) :
     # Convertis un état (position dans le plateau) en sa ligne dans mat_q
     return state[0] * 4 + state[1]
@@ -111,6 +114,7 @@ def apprentissage(nb_parties, max_coups, epsilon_fct, gamma, plateau, target_ntw
 
     return model, historique, pertes
 
+# Test du modèle en jeu avec affichage
 def jouer(model, plateau, max_coups=10):
 
     state = (0, 0)
@@ -163,8 +167,11 @@ def courbe_apprentissage(historique):
     plt.legend()
     plt.show()
 
-# Statistiques (utiles aux tests)
-def print_stats(model, historique, pertes, N, pos_list=[]):
+# Statistiques
+def print_stats(model, historique, pertes, N, start_time, pos_list=[]):
+    # Temps de calcul
+    print("Temps de calcul : ", time.perf_counter() - start_time, " secondes")
+
     # Afficher le nombre de victoires :
     nb_victoires = sum(int(gagne) for gagne, _ in historique)
     print("Victoires pendant l'apprentissage :", nb_victoires, "/", N)
@@ -178,21 +185,48 @@ def print_stats(model, historique, pertes, N, pos_list=[]):
     print("Perte moyenne, 500 premiers coups :", np.mean(pertes[:500]))
     print("Perte moyenne, 500 derniers coups :", np.mean(pertes[-500:]))
 
-# Paramètres
-N = 1000        # Nombre de parties
-max_coups = 10  # Nombre maximum de coups par partie
-gamma = 0.96    # Facteur d'actualisation
-epsilon_fct = 200
-graine = 44
+    # Affichage de la table Q 
+    q_reseau = model(np.eye(16, dtype=np.float32)).numpy()
+    print("Table Q du réseau :")
+    print("      UP        RIGHT         DOWN        LEFT")
+    print(q_reseau)
 
+# ==========================================
+# ===== PARAMETRES =========================
+
+N = 1000            # Nombre de parties
+max_coups = 10      # Nombre maximum de coups par partie
+gamma = 0.96        # Facteur d'actualisation
+epsilon_fct = 200   # Epsilon = epsilon_fct / (epsilon_fct + i)
+
+# Graine d'aléatoire 
+graine = 43         
 keras.utils.set_random_seed(graine)
 
-plateau = game.creer_plateau(0, -1, 1)
+# Plateau et récompenses
+r_vide = 0
+r_dragon = -1
+r_tresor = 1
+plateau = game.creer_plateau(r_vide, r_dragon, r_tresor)
 
-model, historique, pertes = apprentissage(N, max_coups, epsilon_fct, gamma, plateau, target_ntw=True)
+# Temps de départ
+start_time = time.perf_counter()
 
-print_stats(model, historique, pertes, N, [(0, 0), (1, 1), (2, 1)])
+# ==========================================
 
+# AFFICHAGE
+print("APPRENTISSAGE PAR RENFORCEMENT PROFOND")
+print("N = ", N, ", max_coups = ", max_coups, ", gamma = ", gamma, ", graine = ", graine)
+print("Plateau : r_case = ", r_vide, ", r_dragon = ", r_dragon, ", r_tresor = ", r_tresor)
+
+# APPRENTISSAGE
+model, historique, pertes = apprentissage(N, max_coups, epsilon_fct, gamma, plateau, target_ntw=False)
+
+# STATISTIQUES
+print_stats(model, historique, pertes, N, start_time)
+
+# TEST DE PARTIE AVEC LE MODELE APPRIS
 jouer(model, plateau)
 
+# TRACER LA COURBE D'APPRENTISSAGE
 courbe_apprentissage(historique)

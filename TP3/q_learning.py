@@ -1,23 +1,29 @@
+import time
 import numpy as np
 import matplotlib.pyplot as plt
 import game
 
+# ==========================================
+# ===== METHODES ===========================
 # Table mat_q à 16 lignes et 4 colonnes (état s et action a).
 # Contient l'estimation du gain futur actualisé obtenu en jouant l'action a dans l'état s.
 def init_mat_q(lignes, colonnes):
     return np.zeros((lignes, colonnes), dtype=float)
 
+# Convertir un état (position dans le plateau) en sa ligne dans mat_q
+# (x, y) --> x * 4 + y
 def state_to_mq(state) :
-    # Convertis un état (position dans le plateau) en sa ligne dans mat_q
     return state[0] * 4 + state[1]
 
+# Choisir une action à partir d'une position donnée
 def choose_action(state, epsilon, mat_q) :
-    if np.random.uniform(0, 1) < epsilon:      # explorer (probabilité ε)
+    if np.random.uniform(0, 1) < epsilon: # explorer (probabilité ε)
         return np.random.randint(4)
     q = mat_q[state_to_mq(state), :]      # exploiter (probabilité 1 − ε)
-    best = np.flatnonzero(q == q.max())   # les égalités...
+    best = np.flatnonzero(q == q.max())   # puis les égalités...
     return int(np.random.choice(best))    # ...sont tirées au hasard
 
+# Une étape de la boucle d'apprentissage
 def onestep(mat_q, state, epsilon, alpha, gamma, plateau) :
     a = choose_action(state, epsilon, mat_q)
     new_state, r, fin = game.application_action(a, state, plateau)
@@ -29,6 +35,7 @@ def onestep(mat_q, state, epsilon, alpha, gamma, plateau) :
 
     return mat_q, new_state, r, fin
 
+# Boucle d'apprentissage
 def apprentissage(nb_parties, max_coups, epsilon_fct, alpha, gamma, plateau):
 
     mat_q = init_mat_q(16, 4)
@@ -59,6 +66,7 @@ def apprentissage(nb_parties, max_coups, epsilon_fct, alpha, gamma, plateau):
 
     return mat_q, historique
 
+# Test de mat_q en jeu avec affichage
 def jouer(mat_q, plateau, max_coups=10):
 
     state = (0, 0)
@@ -83,6 +91,7 @@ def jouer(mat_q, plateau, max_coups=10):
     else:
         print("Fin : nombre maximum de coups atteint.")
 
+# Fonction d'affichage
 def courbe_apprentissage(historique):
     # Récupération des victoires (True = 1, False = 0)
     victoires = [int(gagne) for gagne, coups in historique]
@@ -109,23 +118,63 @@ def courbe_apprentissage(historique):
     
     plt.legend()
     plt.show()
-    
-# Paramètres
-N = 1000        # Nombre de parties
-max_coups = 10  # Nombre maximum de coups par partie
-alpha = 0.81    # Pas d'apprentissage
-gamma = 0.96    # Facteur d'actualisation
-epsilon_fct = 100
 
-plateau = game.creer_plateau(-0.1, -1, 1)
+# Statistiques (utiles aux tests)
+def print_stats(mat_q, historique, N, start_time):
+    # Temps de calcul
+    print("Temps de calcul: ", time.perf_counter() - start_time, " secondes")
 
-np.random.seed(42)
+    # Afficher le nombre de victoires :
+    nb_victoires = sum(int(gagne) for gagne, _ in historique)
+    print("Victoires pendant l'apprentissage :", nb_victoires, "/", N)
 
-# mat_q, historique = apprentissage(N, max_coups, epsilon_fct, alpha, gamma, plateau)
-# courbe_apprentissage(historique)
-# print(mat_q)
+    # Affichage de la table Q 
+    print("Table Q :")
+    print("      UP        RIGHT         DOWN        LEFT")
+    print(mat_q)
 
-# jouer(mat_q, plateau)
+# ==========================================
+# ===== PARAMETRES =========================
+
+N = 1000            # Nombre de parties
+max_coups = 10      # Nombre maximum de coups par partie
+alpha = 0.81        # Pas d'apprentissage
+gamma = 0.96        # Facteur d'actualisation
+epsilon_fct = 200   # Epsilon = epsilon_fct / (epsilon_fct + i)
+
+# Graine d'aléatoire 
+graine = 43
+np.random.seed(graine)
+
+# Plateau et récompenses
+r_vide = 0
+r_dragon = -1
+r_tresor = 1
+plateau = game.creer_plateau(r_vide, r_dragon, r_tresor)
+
+# Temps de départ
+start_time = time.perf_counter()
+# ==========================================
+
+# AFFICHAGE
+print("APPRENTISSAGE PAR RENFORCEMENT TABULAIRE")
+print("N = ", N, ", max_coups = ", max_coups, ", alpha = ", alpha, ", gamma = ", gamma, ", graine = ", graine)
+print("Plateau : r_case = ", r_vide, ", r_dragon = ", r_dragon, ", r_tresor = ", r_tresor)
+
+# APPRENTISSAGE
+mat_q, historique = apprentissage(N, max_coups, epsilon_fct, alpha, gamma, plateau)
+
+# STATISTIQUES
+print_stats(mat_q, historique, N, start_time)
+
+# TEST DE PARTIE AVEC LE TABLEAU Q FINAL
+jouer(mat_q, plateau)
+
+# TRACER LA COURBE D'APPRENTISSAGE
+courbe_apprentissage(historique)
+
+# ==========================================
+# ===== FONCTIONS SUPPLEMENTAIRES ==========
 
 def comparer_recompenses(nb_essais=1000):
     fenetre = 50
@@ -185,7 +234,7 @@ def comparer_recompenses(nb_essais=1000):
     plt.tight_layout()
     plt.show()
 
-def compare_gamma(gamma1, gamma2):
+def comparer_gamma(gamma1, gamma2):
     plt.figure()
 
     for gamma in (gamma1, gamma2):
@@ -218,5 +267,5 @@ def compare_gamma(gamma1, gamma2):
     plt.legend()
     plt.show()
 
-comparer_recompenses()
-# compare_gamma(0.9, 0.5)
+# comparer_recompenses()
+# comparer_gamma(0.9, 0.5)

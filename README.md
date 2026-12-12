@@ -8,8 +8,6 @@ Travaux pratiques réalisés à l’Université de Poitiers durant l’année 20
 - **TP2 — Réseaux de neurones** : perceptron simple, apprentissage de Widrow-Hoff, perceptron multicouche et classification d’images.
 - **TP3 — Apprentissage par renforcement** : Q-learning, Deep Q-learning.
 
-Le dépôt est complété au fur et à mesure de l’avancement des exercices.
-
 ## Ressources du cours
 
 Les sujets et ressources ne m’appartiennent pas et ne sont pas redistribués ici.

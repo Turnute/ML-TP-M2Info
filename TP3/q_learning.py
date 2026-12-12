@@ -36,7 +36,7 @@ def onestep(mat_q, state, epsilon, alpha, gamma, plateau) :
     return mat_q, new_state, r, fin
 
 # Boucle d'apprentissage
-def apprentissage(nb_parties, max_coups, epsilon_fct, alpha, gamma, plateau):
+def apprentissage(nb_parties, max_coups, epsilon_fct, alpha, gamma, plateau, epsilon_const=None):
 
     mat_q = init_mat_q(16, 4)
     historique = []
@@ -47,7 +47,9 @@ def apprentissage(nb_parties, max_coups, epsilon_fct, alpha, gamma, plateau):
         state = (0, 0)  # Départ
         coups = 0
         fin = False
-        epsilon = epsilon_fct / (epsilon_fct + i)
+        if epsilon_const is None:
+            epsilon = epsilon_fct / (epsilon_fct + i)
+        else: epsilon = epsilon_const
 
         # On joue jusqu'à la fin ou jusqu'au nombre maximum de coups
         while not fin and coups < max_coups:
@@ -138,12 +140,12 @@ def print_stats(mat_q, historique, N, start_time):
 
 N = 1000            # Nombre de parties
 max_coups = 10      # Nombre maximum de coups par partie
-alpha = 0.81        # Pas d'apprentissage
+alpha = 0.81         # Pas d'apprentissage
 gamma = 0.96        # Facteur d'actualisation
 epsilon_fct = 200   # Epsilon = epsilon_fct / (epsilon_fct + i)
 
 # Graine d'aléatoire 
-graine = 43
+graine = 42
 np.random.seed(graine)
 
 # Plateau et récompenses
@@ -175,6 +177,7 @@ courbe_apprentissage(historique)
 
 # ==========================================
 # ===== FONCTIONS SUPPLEMENTAIRES ==========
+# ===== DE COMPARAISON =====================
 
 def comparer_recompenses(nb_essais=1000):
     fenetre = 50
@@ -233,39 +236,73 @@ def comparer_recompenses(nb_essais=1000):
     plt.legend()
     plt.tight_layout()
     plt.show()
+def comparer_epsilon(graines=range(41, 47)):
+    fenetre = 50
+    plt.figure()
 
+    # (label, epsilon_fct, epsilon_const)
+    reglages = (
+        ("ε = 1", None, 1),
+        ("ε = 0", None, 0),
+        ("ε = 100/(100+i)", 100, None),
+        ("ε = 10/(10+i)", 10, None),
+    )
+
+    for label, fct, const in reglages:
+        somme_taux = np.zeros(N - fenetre + 1)
+
+        for g in graines:
+            np.random.seed(g)  # mêmes graines pour tous les réglages
+
+            _, historique = apprentissage(
+                N, max_coups, fct, alpha, gamma, plateau,
+                epsilon_const=const
+            )
+
+            victoires = [int(gagne) for gagne, _ in historique]
+
+            # Taux de victoire sur les 50 dernières parties
+            somme_taux += np.convolve(
+                victoires, np.ones(fenetre), mode="valid"
+            ) * 100 / fenetre
+
+        plt.plot(range(fenetre, N + 1), somme_taux / len(graines), label=label)
+
+    plt.xlabel("Nombre de parties")
+    plt.ylabel("Taux de victoire moyen (%)")
+    plt.title(f"Influence d'epsilon — moyenne sur {len(graines)} graines (42 à 46)")
+    plt.ylim(0, 100)
+    plt.grid(True)
+    plt.legend()
+    plt.show()
 def comparer_gamma(gamma1, gamma2):
     plt.figure()
 
-    for gamma in (gamma1, gamma2):
-        victoires = np.zeros(N)
+    for g in (gamma1, gamma2):
+        np.random.seed(graine)
 
-        # Moyenne de 5 apprentissages
-        for _ in range(100):
-            mat_q, hist = apprentissage(
-                N, max_coups, epsilon_fct, 0.5, gamma, plateau
-            )
+        _, historique = apprentissage(
+            N, max_coups, epsilon_fct, alpha, g, plateau
+        )
 
-            for i in range(len(hist)):
-                victoires[i] += int(hist[i][0])
+        victoires = [int(gagne) for gagne, _ in historique]
 
-        victoires /= 100
-
-        # Moyenne glissante sur 50 parties
+        # Taux de victoire sur les 50 dernières parties
         taux = [
             np.mean(victoires[i-50:i]) * 100
-            for i in range(50, N + 1)
+            for i in range(50, len(victoires) + 1)
         ]
 
-        plt.plot(range(50, N + 1), taux, label=f"Gamma = {gamma}")
+        plt.plot(range(50, len(victoires) + 1), taux, label=f"γ = {g}")
 
     plt.xlabel("Nombre de parties")
     plt.ylabel("Taux de victoire (%)")
-    plt.title("Comparaison des valeurs de gamma")
+    plt.title("Influence de gamma sur l'apprentissage")
     plt.ylim(0, 100)
     plt.grid(True)
     plt.legend()
     plt.show()
 
 # comparer_recompenses()
-# comparer_gamma(0.9, 0.5)
+comparer_epsilon()
+# comparer_gamma(1, 0)

@@ -24,7 +24,7 @@ def perceptron_simple(x, w, active):
         return np.sign(result)
     elif (active==1):
         return np.tanh(result)
-    return;
+    return
 
 # TESTS DU OU :
 

@@ -9,7 +9,7 @@ from tensorflow.keras import layers
 from tensorflow.keras.utils import to_categorical
 
 
-filepath = "TP2/.ressources/unzip/Wang"
+filepath = Path(__file__).resolve().parent / ".ressources" / "unzip" / "Wang"
 image_size = (256, 256)
 num_classes = 10
 
@@ -209,8 +209,8 @@ if __name__ == "__main__":
     print("Dimensions des labels :", label.shape)
     print("Effectifs par classe :", np.bincount(label, minlength=num_classes))
 
-    # TEST 1 : CNN simple (actif par défaut).
-    # train_model(X, label, "CNN simple", epoch=20)
+    # TEST 1 : CNN profond.
+    # train_model(X, label, "CNN profond", epoch=20)
 
     # TEST 2 : trois blocs convolution/pooling, moyenne globale et dropout.
     # train_model(X, label, "CNN profond", epoch=20,

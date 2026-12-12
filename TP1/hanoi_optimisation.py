@@ -4,9 +4,8 @@ class Jeu_Hanoi:
     def __init__(self):
         self.pic = np.zeros([3,3], dtype= int)
         self.nombre_palet = np.zeros(3, dtype=int)
-        pass
 
-# Situation initale :
+# Situation initiale :
 jeu = Jeu_Hanoi()
 jeu.nombre_palet[0] = 3
 jeu.pic[0,0] = 3
@@ -50,10 +49,7 @@ def regle_jeu(pic1, pic2, jeu): # On déplace de pic1 vers pic2
     if pic_vide(pic1, jeu):
         return False
     else:
-        palet1 = jeu.pic[pic1, jeu.nombre_palet[pic1] - 1]
-        palet2 = jeu.pic[pic2, jeu.nombre_palet[pic2] - 1]
-        plus_petit = palet1 < palet2
-        return plus_petit or pic_vide(pic2, jeu)
+        return jeu.pic[pic1, jeu.nombre_palet[pic1] - 1] < jeu.pic[pic2, jeu.nombre_palet[pic2] - 1] or pic_vide(pic2, jeu)
 
 def effectuer_deplacement(pic1, pic2, jeu): # On déplace de pic1 vers pic2
     # pic1 et pc2 sont des indices de pics (0, 1 ou 2)
@@ -68,7 +64,6 @@ def effectuer_deplacement(pic1, pic2, jeu): # On déplace de pic1 vers pic2
         # mettre à jour les compteurs de palets
         jeu.nombre_palet[pic1] -= 1
         jeu.nombre_palet[pic2] += 1
-    pass
 
 def situation_non_vue(pic1, pic2, jeu, situation_etudiee):
     # simuler le déplacement sur une copie temporaire
@@ -82,24 +77,33 @@ def situation_non_vue(pic1, pic2, jeu, situation_etudiee):
     situation = nombre_situation(jeu_temp)
     return situation not in situation_etudiee
 
+def prolonge_solution(jeu, pic):
+    # vérifie si un déplacement de pic vers le dernier pic prolonge la solution
+    palet_deplace = jeu.pic[pic, jeu.nombre_palet[pic] - 1]
+    palet_destination = jeu.pic[2, jeu.nombre_palet[2] - 1]
+    return palet_destination == 0 or palet_deplace == palet_destination - 1
+
 cmpt = 0
 
 
 while cmpt < 100 and nombre_situation(jeu) != nombre_situation(jeu_final):
     pic1, pic2 = 0, 0
     # selectionne une regle eligible
-    if regle_jeu(0, 1, jeu) and situation_non_vue(0, 1, jeu, situation_etudiee):
+    if regle_jeu(0, 2, jeu) and situation_non_vue(0, 2, jeu, situation_etudiee) and prolonge_solution(jeu, 0):
+        pic1 = 0
+        pic2 = 2
+    elif regle_jeu(0, 1, jeu) and situation_non_vue(0, 1, jeu, situation_etudiee):
         pic1 = 0
         pic2 = 1
-    elif regle_jeu(1, 2, jeu) and situation_non_vue(1, 2, jeu, situation_etudiee):
+    elif regle_jeu(1, 0, jeu) and situation_non_vue(1, 0, jeu, situation_etudiee):
+        pic1 = 1
+        pic2 = 0
+    elif regle_jeu(1, 2, jeu) and situation_non_vue(1, 2, jeu, situation_etudiee) and prolonge_solution(jeu, 1):
         pic1 = 1
         pic2 = 2
     elif regle_jeu(2, 1, jeu) and situation_non_vue(2, 1, jeu, situation_etudiee):
         pic1 = 2
         pic2 = 1
-    elif regle_jeu(1, 0, jeu) and situation_non_vue(1, 0, jeu, situation_etudiee):
-        pic1 = 1
-        pic2 = 0
     else:
         print("Aucun déplacement possible ou toutes les situations ont été vues.")
         break
@@ -114,6 +118,7 @@ while cmpt < 100 and nombre_situation(jeu) != nombre_situation(jeu_final):
     cmpt += 1
     
     # affiche l'etape
+    
     print(f"Étape {cmpt}:")
     print(jeu.pic)
 

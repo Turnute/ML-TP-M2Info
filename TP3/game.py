@@ -3,7 +3,7 @@
 # Valeurs de cases : Départ, Vide, Dragon, Trésor.
 # 
 # Case vide : le joueur s’y déplace et reçoit R_case.
-# Sortie du plateau : le joueur reste sur sa case et obtient R_case. Il peut être intéressant de définir une autre valeur R_case2.
+# Sortie du plateau : le joueur reste sur sa case et obtient R_case2.
 # Dragon : le joueur obtient R_dragon et la partie se termine (fin = True). La partie suivante repart de la case départ.
 # Trésor : le joueur obtient R_tresor et la partie se termine.
 # Une partie s’arrête aussi au bout de max_coups coups, sans récompense supplémentaire.
@@ -78,24 +78,26 @@ def application_action(action, position, plateau):
 
 # TESTS
 
-plateau = creer_plateau(R_case, R_dragon, R_tresor)
+if __name__ == "__main__":  # Empêche de ré-exécuter les tests à l'import
+    
+    plateau = creer_plateau(R_case, R_dragon, R_tresor)
 
-# 1. Déplacement simple : (0,0) → (0,1)
-pos, reward, fin = application_action(Action.RIGHT, (0, 0), plateau)
-assert (pos, reward, fin) == ((0, 1), R_case, False)
-print("Test déplacement simple : OK")
+    # 1. Déplacement simple : (0,0) → (0,1)
+    pos, reward, fin = application_action(Action.RIGHT, (0, 0), plateau)
+    assert (pos, reward, fin) == ((0, 1), R_case, False)
+    print("Test déplacement simple : OK")
 
-# 2. Sortie du plateau : (0,0) → haut (impossible)
-pos, reward, fin = application_action(Action.UP, (0, 0), plateau)
-assert (pos, reward, fin) == ((0, 0), R_case2, False)
-print("Test sortie du plateau : OK")
+    # 2. Sortie du plateau : (0,0) → haut (impossible)
+    pos, reward, fin = application_action(Action.UP, (0, 0), plateau)
+    assert (pos, reward, fin) == ((0, 0), R_case2, False)
+    print("Test sortie du plateau : OK")
 
-# 3. Dragon : (0,0) → (1,0)
-pos, reward, fin = application_action(Action.DOWN, (0, 0), plateau)
-assert (pos, reward, fin) == ((1, 0), R_dragon, True)
-print("Test dragon : OK")
+    # 3. Dragon : (0,0) → (1,0)
+    pos, reward, fin = application_action(Action.DOWN, (0, 0), plateau)
+    assert (pos, reward, fin) == ((1, 0), R_dragon, True)
+    print("Test dragon : OK")
 
-# 4. Trésor : (3,2) → (3,3)
-pos, reward, fin = application_action(Action.RIGHT, (3, 2), plateau)
-assert (pos, reward, fin) == ((3, 3), R_tresor, True)
-print("Test trésor : OK")
+    # 4. Trésor : (3,2) → (3,3)
+    pos, reward, fin = application_action(Action.RIGHT, (3, 2), plateau)
+    assert (pos, reward, fin) == ((3, 3), R_tresor, True)
+    print("Test trésor : OK")

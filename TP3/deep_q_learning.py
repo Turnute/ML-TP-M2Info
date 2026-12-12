@@ -24,7 +24,7 @@ def vecteur_etat(position):
 def choose_action(vec_etat, epsilon, model):
     if np.random.uniform(0, 1) < epsilon:
         return np.random.randint(4)
-    q = model(np.array([vec_etat]))[0].numpy() # <- Différence avec Q-Learning : on calcule les quatres valeurs de Q avec le modèle.
+    q = model(np.array([vec_etat]))[0].numpy() # <- Différence avec Q-Learning : on calcule les quatre valeurs de Q avec le modèle.
     best = np.flatnonzero(q == q.max())
     return int(np.random.choice(best))
 
@@ -168,7 +168,7 @@ def courbe_apprentissage(historique):
     plt.show()
 
 # Statistiques
-def print_stats(model, historique, pertes, N, start_time, pos_list=[]):
+def print_stats(model, historique, pertes, N, start_time, pos_list=()):
     # Temps de calcul
     print("Temps de calcul : ", time.perf_counter() - start_time, " secondes")
 

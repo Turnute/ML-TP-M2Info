@@ -3,7 +3,7 @@ import numpy as np
 
 # fonction d'activation
 def sigmoide(v):
-    return 1/(1+math.exp(-1*v));
+    return 1/(1+math.exp(-1*v))
 
 # x : entrée du réseau, vecteur de taille 2
 # w1 : poids de la couche cachée, matrice 3x2. w[:,0] : poids du neurone 1, w[:,1] : poids du neurone 2

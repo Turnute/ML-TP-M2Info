@@ -2,8 +2,9 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split
 import matplotlib.pyplot as plt
+from pathlib import Path
 
-filepath = "TP2/.ressources/WangSignatures.xlsx"  # Lien vers le fichier Excel
+filepath = Path(__file__).resolve().parent / ".ressources" / "WangSignatures.xlsx"  # Lien vers le fichier Excel
 
 # On met les données dans des DataFrames
 df_PHOG = pd.read_excel(filepath, sheet_name="WangSignaturesPHOG", header=None, index_col=0)
@@ -169,6 +170,6 @@ def train_model(X, label, name, epoch=20, weights=(16, 8), act="relu"):
 
 # RESEAU FINAL
 X = np.concatenate((X_JCD, X_CEDD, X_FCTH), axis=1)
-train_model(X, label, "Réseau final", 20, [32], "tanh");
+train_model(X, label, "Réseau final", 20, [32], "tanh")
 
 plt.show()

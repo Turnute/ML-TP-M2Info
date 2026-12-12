@@ -236,7 +236,7 @@ def comparer_recompenses(nb_essais=1000):
     plt.legend()
     plt.tight_layout()
     plt.show()
-def comparer_epsilon(graines=range(41, 47)):
+def comparer_epsilon(graines=range(42, 47)):
     fenetre = 50
     plt.figure()
 
